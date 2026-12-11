@@ -2,3 +2,5 @@
 *.class
 /build/
 /ide/
+idea.log
+__pycache__/

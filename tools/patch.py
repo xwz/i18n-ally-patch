@@ -97,6 +97,16 @@ with zipfile.ZipFile(src) as zi, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED)
             i = x.index(a2 + '\n    <applicationConfigurable id="allyConfigurable"')
             x = x[:i] + a2 + '\n    <postStartupActivity implementation="org.i18nally.jetbrainsideplugin.patch.LoadConfigOnStartupActivity"/>' + x[i + len(a2):]
             data = x.encode('utf-8'); print('plugin.xml: added dependency on com.intellij.modules.json')
+        if it.filename == 'META-INF/sources/plainjs.xml':
+            # LanguageFolding only falls back to the base language (JavaScript) when nothing is registered for the
+            # file's own language. jsx.xml registers a builder for "TypeScript" that rejects plain TS, so .ts files
+            # never reached the plain JS builder. Register it for TypeScript directly.
+            x = data.decode('utf-8')
+            fb = ('        <lang.foldingBuilder\n            language="JavaScript"\n'
+                  '            implementationClass="org.i18nally.jetbrainsideplugin.folding.js.PlainJsFoldingBuilder"/>')
+            assert x.count(fb) == 1, 'plainjs.xml folding builder not found'
+            x = x.replace(fb, fb + '\n\n' + fb.replace('"JavaScript"', '"TypeScript"'))
+            data = x.encode('utf-8'); print('plainjs.xml: plain JS folding registered for TypeScript')
         zo.writestr(it, data, compress_type=it.compress_type)
     added = 0
     for r, _, fs in os.walk(shim_dir):
