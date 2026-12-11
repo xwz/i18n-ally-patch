@@ -4,9 +4,10 @@ The JetBrains plugin i18n Ally 1.4.2.1 (`org.i18nally.jetbrainsideplugin`) is no
 not load on WebStorm 2026.3 (build 263). This repository patches the released jar so it runs again. It is a
 personal workaround; the plugin's source code is not included.
 
-- `dist/`: the patched plugin, ready to install (built with `build.sh`, tested 2026-12-12)
-- `original/`: the unpatched 1.4.2.1 jar it is built from. It was already repacked by someone in July
-  2024: no `<idea-version>` in its `plugin.xml`, `__MACOSX` entries in the archive.
+- `dist/`: the patched plugin as an installable zip, version `1.4.2.1-ws263.1` (built with `build.sh`)
+- `original/`: the unpatched 1.4.2.1 jar it is built from, and the `annotations-13.0.jar` it ships with.
+  The jar was already repacked by someone in July 2024: no `<idea-version>` in its `plugin.xml`,
+  `__MACOSX` entries in the archive.
 - `src/`: the few classes the patch adds
 - `tools/`: the patch scripts and the tools used to find the incompatibilities
 
@@ -14,16 +15,17 @@ What is changed and why, known issues, and how to handle the next WebStorm relea
 
 ## Install
 
-Quit WebStorm, then:
+1. In WebStorm 2026.3: Settings → Plugins → ⚙ → Install Plugin from Disk…
+2. Pick `dist/i18n-ally-1.4.2.1-ws263.1.zip`.
+3. Restart WebStorm.
 
-```sh
-P=~/Library/Application\ Support/JetBrains/WebStorm2026.3/plugins/jetbrains-ide-plugin/lib
-cp dist/*.jar "$P/"
-rm -f "$P"/kotlin-stdlib*.jar
-```
+This should replace an installed i18n Ally (same plugin ID), including the four `kotlin-stdlib-1.8.20*.jar` files
+the original ships: they make the settings disappear after a restart. To check, Settings → Plugins should
+show i18n Ally `1.4.2.1-ws263.1`, and the plugin folder
+(`~/Library/Application Support/JetBrains/WebStorm2026.3/plugins/jetbrains-ide-plugin/lib` on macOS) should
+hold only the plugin jar and `annotations-13.0.jar`.
 
-The plugin's `lib` folder must contain only the plugin jar and `annotations-13.0.jar`. The original plugin
-ships four `kotlin-stdlib-1.8.20*.jar` files that break loading the settings; they have to go.
+Only tested with WebStorm 2026.3 on macOS. The plugin is Lokalise's; check before sharing it outside your team.
 
 ## Rebuild
 
@@ -37,5 +39,7 @@ PYTHON=/opt/local/bin/python3 ./build.sh [original plugin dir or jar] [WebStorm.
 - Needs JDK 25 or newer (WebStorm 2026.3 classes are class-file version 69); the script uses `$JAVA_HOME`
   if it is new enough, otherwise finds one with `/usr/libexec/java_home`.
 - Needs `python3`; `PYTHON=` picks one (`/usr/bin/python3` is a broken shim on this machine).
-- Output goes to `build/plugin/lib`. Run from a terminal, the script then asks whether to install it into
-  WebStorm's plugin folder (quit WebStorm first). `PLUGIN_DIR=...` changes the target.
+- Output: the plugin folder in `build/plugin/lib` and the zip in `dist/`. The version is `VERSION` at the
+  top of `tools/patch.py`; bump its last part for each build you hand out.
+- Run from a terminal, the script then asks whether to copy the jars straight into WebStorm's plugin
+  folder (quit WebStorm first). `PLUGIN_DIR=...` changes the target.

@@ -11,6 +11,8 @@ XML_TOKENS = {'XML_ATTRIBUTE_VALUE_END_DELIMITER','XML_ATTRIBUTE_VALUE_START_DEL
 SCOPE_OLD = '(Lcom/intellij/openapi/actionSystem/DataContext;Lcom/intellij/openapi/project/Project;Ljava/lang/Boolean;)Lcom/intellij/analysis/AnalysisScope;'
 SCOPE_NEW = SCOPE_OLD.replace('Ljava/lang/Boolean;', 'Z')
 
+VERSION = '1.4.2.1-ws263.1'  # bump the last part for each new patched build
+
 def utf8(s):
     b = s.encode('utf-8'); return b'\x01' + struct.pack('>H', len(b)) + b
 
@@ -96,7 +98,10 @@ with zipfile.ZipFile(src) as zi, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED)
             a2 = '<extensions defaultExtensionNs="com.intellij">'
             i = x.index(a2 + '\n    <applicationConfigurable id="allyConfigurable"')
             x = x[:i] + a2 + '\n    <postStartupActivity implementation="org.i18nally.jetbrainsideplugin.patch.LoadConfigOnStartupActivity"/>' + x[i + len(a2):]
-            data = x.encode('utf-8'); print('plugin.xml: added dependency on com.intellij.modules.json')
+            # Own version, so a patched install can be told apart from the original 1.4.2.1.
+            assert x.count('<version>1.4.2.1</version>') == 1
+            x = x.replace('<version>1.4.2.1</version>', '<version>' + VERSION + '</version>')
+            data = x.encode('utf-8'); print('plugin.xml: added dependency on com.intellij.modules.json, version', VERSION)
         if it.filename == 'META-INF/sources/plainjs.xml':
             # LanguageFolding only falls back to the base language (JavaScript) when nothing is registered for the
             # file's own language. jsx.xml registers a builder for "TypeScript" that rejects plain TS, so .ts files

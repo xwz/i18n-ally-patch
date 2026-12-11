@@ -25,7 +25,7 @@ if [ -f "$ORIG" ]; then
   # A bare plugin jar: lay out a plugin folder around it, with the annotations jar the plugin ships.
   rm -rf build/orig-plugin && mkdir -p build/orig-plugin/lib
   cp "$ORIG" "build/orig-plugin/lib/$(basename "$ORIG" .orig)"
-  cp dist/annotations-13.0.jar build/orig-plugin/lib/
+  cp original/annotations-13.0.jar build/orig-plugin/lib/
   ORIG="$(pwd)/build/orig-plugin"
 fi
 JAR=$(ls "$ORIG"/lib/instrumented-*.jar)
@@ -51,7 +51,14 @@ mkdir -p build/tools build/orig build/classes "build/override/$(dirname "$C")"
 
 echo "Patched plugin: $(pwd)/build/plugin/lib"
 
-# 4. Optionally install into WebStorm (override the target with PLUGIN_DIR=...).
+# 4. Package it as a plugin zip (for Settings > Plugins > Install Plugin from Disk) in dist/.
+VERSION=$(unzip -p build/plugin/lib/instrumented-*.jar META-INF/plugin.xml | sed -n 's|.*<version>\(.*\)</version>.*|\1|p' | head -1)
+rm -rf build/pkg dist/*.zip && mkdir -p build/pkg dist
+cp -R build/plugin build/pkg/jetbrains-ide-plugin
+(cd build/pkg && zip -qrX "../../dist/i18n-ally-$VERSION.zip" jetbrains-ide-plugin -x '*.DS_Store')
+echo "Plugin zip: $(pwd)/dist/i18n-ally-$VERSION.zip"
+
+# 5. Optionally install into WebStorm (override the target with PLUGIN_DIR=...).
 DEST=${PLUGIN_DIR:-"$HOME/Library/Application Support/JetBrains/WebStorm2026.3/plugins/jetbrains-ide-plugin/lib"}
 [ -t 0 ] || exit 0
 printf 'Copy the new build to %s? WebStorm must be quit first. [y/N] ' "$DEST"
